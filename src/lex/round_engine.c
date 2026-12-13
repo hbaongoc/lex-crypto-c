@@ -18,6 +18,8 @@ int lex_round(aes_state_t *state,
               int with_mix_columns,
               const lex_aes_ops_t *ops)
 {
+    aes_state_t key_state;
+
     if (state == NULL || round_key == NULL || !ops_valid(ops))
     {
         return -1;
@@ -31,7 +33,9 @@ int lex_round(aes_state_t *state,
         ops->mix_columns(state);
     }
 
-    ops->add_round_key(state, round_key);
+    /* Nap 16 byte khoa vong vao ma tran roi XOR voi State */
+    state_load(&key_state, round_key);
+    ops->add_round_key(state, &key_state);
 
     return 0;
 }
@@ -44,6 +48,7 @@ int lex_run_block(aes_state_t *state,
                   const lex_aes_ops_t *ops,
                   gf256_t leak[LEX_BLOCK_LEAK_SIZE])
 {
+    aes_state_t key_state;
     unsigned int r;
     int with_mix;
 
@@ -54,7 +59,8 @@ int lex_run_block(aes_state_t *state,
 
     if (whitening)
     {
-        ops->add_round_key(state, round_keys);
+        state_load(&key_state, round_keys);
+        ops->add_round_key(state, &key_state);
     }
 
     for (r = 1; r <= LEX_ROUNDS_PER_BLOCK; r++)

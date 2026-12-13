@@ -2,13 +2,15 @@
 #include <stdio.h>
 #include "core/gf256.h"
 #include "core/matrix_state.h"
+#include "aes/transforms.h"
 #include "lex/extractor.h"
 #include "lex/round_engine.h"
 
 /*
- * Test nay tu cai dat AES tham chieu (ref_*) de kiem tra engine
- * truoc khi aes/transforms.c (TV1) va aes/key_schedule.c (TV2)
- * duoc merge. Ket qua duoc doi chieu voi FIPS-197 Appendix C.1.
+ * Test nay tu cai dat AES tham chieu (ref_*) doc lap voi code TV1,
+ * doi chieu voi FIPS-197 Appendix C.1, roi kiem tra engine chay
+ * dung voi aes/transforms.c that cua TV1 (TC09).
+ * Key schedule (TV2) chua co nen test tu mo rong khoa (ref_expand_key).
  */
 
 static unsigned int passed = 0;
@@ -137,9 +139,8 @@ static void ref_mix_columns(aes_state_t *state)
     }
 }
 
-/* Round key 16 byte theo cot: key[4c + r] */
 static void ref_add_round_key(aes_state_t *state,
-                              const gf256_t round_key[AES_BLOCK_SIZE])
+                              const aes_state_t *round_key)
 {
     unsigned int r, c;
 
@@ -147,9 +148,19 @@ static void ref_add_round_key(aes_state_t *state,
     {
         for (c = 0; c < AES_STATE_COLS; c++)
         {
-            state->data[r][c] ^= round_key[4 * c + r];
+            state->data[r][c] ^= round_key->data[r][c];
         }
     }
+}
+
+/* XOR State voi 16 byte khoa vong theo cot: key[4c + r] */
+static void ref_add_key_bytes(aes_state_t *state,
+                              const gf256_t round_key[AES_BLOCK_SIZE])
+{
+    aes_state_t key_state;
+
+    state_load(&key_state, round_key);
+    ref_add_round_key(state, &key_state);
 }
 
 /* AES-128 key expansion: 16 byte key -> 176 byte round key */
@@ -253,6 +264,15 @@ int main(void)
     lex_engine_t engine2;
     lex_aes_ops_t bad_ops;
 
+    /* Cach TV4 se khoi tao ops tu code TV1 */
+    const lex_aes_ops_t team_ops =
+    {
+        aes_sub_bytes,
+        aes_shift_rows,
+        aes_mix_columns,
+        aes_add_round_key
+    };
+
     unsigned int r, i;
     int ret;
 
@@ -275,7 +295,7 @@ int main(void)
 
     /* TC03: Mot vong don */
     state_load(&s, plaintext);
-    ref_add_round_key(&s, rk);
+    ref_add_key_bytes(&s, rk);
     ret = lex_round(&s, rk + AES_BLOCK_SIZE, 1, &REF_OPS);
     state_store(&s, out);
 
@@ -293,7 +313,7 @@ int main(void)
         ref_sub_bytes(&s2);
         ref_shift_rows(&s2);
         ref_mix_columns(&s2);
-        ref_add_round_key(&s2, rk + AES_BLOCK_SIZE * r);
+        ref_add_key_bytes(&s2, rk + AES_BLOCK_SIZE * r);
 
         i = LEX_LEAK_SIZE * (r - 1);
 
@@ -376,6 +396,20 @@ int main(void)
           lex_engine_init(&engine, rk, plaintext, &bad_ops) == -1 &&
           lex_engine_next_block(&engine2, NULL) == -1 &&
           lex_engine_next_block(NULL, keystream) == -1);
+
+    /* TC09: Engine chay voi aes/transforms.c that cua TV1 */
+    state_load(&s, plaintext);
+    ret = lex_run_block(&s, rk, 1, 0, &team_ops, NULL);
+    state_store(&s, out);
+    i = (ret == 0) && bytes_equal(out, ciphertext, AES_BLOCK_SIZE);
+
+    lex_engine_init(&engine, rk, plaintext, &REF_OPS);
+    lex_engine_init(&engine2, rk, plaintext, &team_ops);
+    lex_engine_next_block(&engine, keystream);
+    lex_engine_next_block(&engine2, expected);
+
+    check("TC09 - Works with TV1 aes_* transforms",
+          i && bytes_equal(keystream, expected, LEX_BLOCK_LEAK_SIZE));
 
     printf("\n===== TEST SUMMARY =====\n");
     printf("Total : %u\n", passed + failed);

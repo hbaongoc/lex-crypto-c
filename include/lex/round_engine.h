@@ -18,10 +18,13 @@
 #define LEX_BLOCK_LEAK_SIZE (LEX_ROUNDS_PER_BLOCK * LEX_LEAK_SIZE)
 
 /*
- * Cac phep bien doi AES ma engine can (do TV1 cai dat trong
- * aes/transforms.c). Engine goi qua con tro ham nen khong phu thuoc
- * ten ham cu the va build duoc truoc khi transforms duoc merge.
- * Moi ham bien doi State tai cho. round_key la 16 byte theo cot.
+ * Cac phep bien doi AES ma engine can, khop chu ky voi
+ * include/aes/transforms.h cua TV1. Khoi tao:
+ *
+ *   lex_aes_ops_t ops = { aes_sub_bytes, aes_shift_rows,
+ *                         aes_mix_columns, aes_add_round_key };
+ *
+ * Engine goi qua con tro ham nen test duoc voi ban AES tham chieu.
  */
 typedef struct
 {
@@ -29,11 +32,12 @@ typedef struct
     void (*shift_rows)(aes_state_t *state);
     void (*mix_columns)(aes_state_t *state);
     void (*add_round_key)(aes_state_t *state,
-                          const gf256_t round_key[AES_BLOCK_SIZE]);
+                          const aes_state_t *round_key);
 } lex_aes_ops_t;
 
 /*
  * Mot vong AES: SubBytes -> ShiftRows -> (MixColumns) -> AddRoundKey.
+ * round_key la 16 byte theo cot (nap vao aes_state_t bang state_load).
  * with_mix_columns = 0 thi bo qua MixColumns.
  * Tra ve 0 neu thanh cong, -1 neu tham so khong hop le.
  */
