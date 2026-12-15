@@ -22,3 +22,23 @@ static void shift_rows(uint8_t s[AES_BLOCK_SIZE]) {
     t = s[6]; s[6] = s[14]; s[14] = t;
     t = s[15]; s[15] = s[11]; s[11] = s[7]; s[7] = s[3]; s[3] = t;
 }
+/* Tron tung cot 4 byte cua ma tran trang thai tren truong GF(2^8) */
+static void mix_columns(uint8_t s[AES_BLOCK_SIZE]) {
+    for (int c = 0; c < 4; ++c) {
+        int i = c * 4;
+        uint8_t a0 = s[i], a1 = s[i + 1], a2 = s[i + 2], a3 = s[i + 3];
+        uint8_t t = a0 ^ a1 ^ a2 ^ a3;
+        s[i] ^= t ^ gf_mul2(a0 ^ a1);
+        s[i + 1] ^= t ^ gf_mul2(a1 ^ a2);
+        s[i + 2] ^= t ^ gf_mul2(a2 ^ a3);
+        s[i + 3] ^= t ^ gf_mul2(a3 ^ a0);
+    }
+}
+
+/* XOR ma tran trang thai 16 byte voi khoa vong tuong ung */
+static void add_round_key(uint8_t state[AES_BLOCK_SIZE],
+    const uint8_t round_key[AES_BLOCK_SIZE]) {
+    for (int i = 0; i < AES_BLOCK_SIZE; ++i) {
+        state[i] ^= round_key[i];
+    }
+}
