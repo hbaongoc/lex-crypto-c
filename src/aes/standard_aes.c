@@ -54,7 +54,16 @@ int aes_encrypt_block(const uint8_t in[AES_BLOCK_SIZE],
     memcpy(state, in, AES_BLOCK_SIZE);
 
     add_round_key(state, &round_keys[0]);
+    for (int round = 1; round < AES_NUM_ROUNDS; ++round) {
+        sub_bytes(state);
+        shift_rows(state);
+        mix_columns(state);
+        add_round_key(state, &round_keys[round * AES_BLOCK_SIZE]);
+    }
 
+    sub_bytes(state);
+    shift_rows(state);
+    add_round_key(state, &round_keys[AES_NUM_ROUNDS * AES_BLOCK_SIZE]);
     memcpy(out, state, AES_BLOCK_SIZE);
     return 0;
 }
