@@ -55,3 +55,16 @@ dkms.conf
 *.dwo
 # Visual Studio
 .vs/
+# Build output
+build/
+*.o
+*.obj
+*.exe
+*.out
+*.a
+*.so
+*.dll
+lex_crypto
+
+# IDE configuration
+.vscode/
