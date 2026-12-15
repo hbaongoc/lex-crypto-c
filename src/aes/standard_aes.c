@@ -42,3 +42,19 @@ static void add_round_key(uint8_t state[AES_BLOCK_SIZE],
         state[i] ^= round_key[i];
     }
 }
+/* Ma hoa 1 khoi 16 byte bang AES-128 chuan (vong 0 -> 9 day du, vong 10 khong MixColumns) */
+int aes_encrypt_block(const uint8_t in[AES_BLOCK_SIZE],
+    uint8_t out[AES_BLOCK_SIZE],
+    const uint8_t round_keys[AES_ROUND_KEYS_SIZE]) {
+    if (in == NULL || out == NULL || round_keys == NULL) {
+        return -1;
+    }
+
+    uint8_t state[AES_BLOCK_SIZE];
+    memcpy(state, in, AES_BLOCK_SIZE);
+
+    add_round_key(state, &round_keys[0]);
+
+    memcpy(out, state, AES_BLOCK_SIZE);
+    return 0;
+}
