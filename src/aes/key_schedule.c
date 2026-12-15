@@ -21,3 +21,29 @@ static void sub_word(uint8_t word[4]) {
         word[i] = aes_sbox_lookup(word[i]);
     }
 }
+/* Mo rong khoa goc 16 byte thanh 11 khoa vong (176 byte) theo chuan AES-128 */
+int aes_key_expansion(const uint8_t key[AES_KEY_SIZE],
+    uint8_t round_keys[AES_ROUND_KEYS_SIZE]) {
+    if (key == NULL || round_keys == NULL) {
+        return -1;
+    }
+
+    memcpy(round_keys, key, AES_KEY_SIZE);
+
+    uint8_t temp[4];
+    for (int i = 4; i < 44; ++i) {
+        memcpy(temp, &round_keys[(i - 1) * 4], 4);
+
+        if (i % 4 == 0) {
+            rot_word(temp);
+            sub_word(temp);
+            temp[0] ^= RCON[i / 4];
+        }
+
+        for (int j = 0; j < 4; ++j) {
+            round_keys[i * 4 + j] = round_keys[(i - 4) * 4 + j] ^ temp[j];
+        }
+    }
+
+    return 0;
+}
