@@ -55,3 +55,8 @@ void aes_inv_sbox_generate(gf256_t table[AES_SBOX_SIZE])
         table[i] = aes_inv_sbox((gf256_t)i);
     }
 }
+/* Tra cuu gia tri thay the cua 1 byte trong bang S-Box chuan AES (FIPS-197) */
+uint8_t aes_sbox_lookup(uint8_t byte)
+{
+    return (uint8_t)aes_sbox((gf256_t)byte);
+}

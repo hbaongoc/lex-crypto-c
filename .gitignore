@@ -53,6 +53,8 @@ dkms.conf
 
 # debug information files
 *.dwo
+# Visual Studio
+.vs/
 # Build output
 build/
 *.o
