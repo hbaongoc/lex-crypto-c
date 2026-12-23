@@ -1,0 +1,43 @@
+
+name: C Build and Test
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+      - 'feature/**'
+      - 'chore/**'
+
+  pull_request:
+    branches:
+      - main
+      - dev
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install GCC and Make
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc make
+
+      - name: Build project
+        run: make
+
+      - name: Run application
+        run: make run
+
+      - name: Run unit tests
+        run: make test
+
+      - name: Clean build files
+        run: make clean
